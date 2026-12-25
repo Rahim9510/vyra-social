@@ -37,10 +37,11 @@ test('health endpoint returns a generic 503 when database is unavailable', async
   await withServer({ query: async () => { throw new Error('secret connection detail'); } }, async (base) => {
     const response = await fetch(`${base}/api/health`);
     assert.equal(response.status, 503);
-    assert.deepEqual(await response.json(), {
+    const payload = await response.json();
+    assert.deepEqual(payload, {
       ok: false, service: 'vyra-api', database: 'unavailable'
     });
-    assert.equal((await response.text()).includes('secret'), false);
+    assert.equal(JSON.stringify(payload).includes('secret'), false);
   });
 });
 
