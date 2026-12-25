@@ -23,7 +23,7 @@ button,input,textarea{font:inherit}button{color:inherit;border:0;cursor:pointer}
 <section id="discover" class="page">
 <div class="panel"><h2 style="margin-top:0">Discover</h2><input id="search" class="field" placeholder="Search creators or topics"><div id="searchResults" class="muted">Find people and ideas.</div></div>
 <div class="panel"><h3 style="margin-top:0">Trending</h3><span class="tag">#CreatorMode</span><span class="tag">#DailyMoments</span><span class="tag">#StreetStyle</span></div>
-<div class="panel"><h3 style="margin-top:0">Creators to discover</h3><div class="chat"><b>@nora.creates</b><div class="muted">Photography · 12.4k followers</div></div><div class="chat"><b>@alex.moves</b><div class="muted">Lifestyle · 8.2k followers</div></div><div class="chat"><b>@sami.music</b><div class="muted">Music · 5.7k followers</div></div></div>
+<div class="panel"><h3 style="margin-top:0">Creators to discover</h3><div id="creatorList"></div></div>
 </section>
 <section id="create" class="page">
 <div class="panel"><h2 style="margin-top:0">Create a post</h2><textarea id="postText" class="field" rows="5" placeholder="Write something worth sharing…"></textarea><label class="muted">Choose a photo or video (preview only)</label><input id="media" class="field" type="file" accept="image/*,video/*"><div id="mediaPreview" class="muted">No media selected</div><button class="primary" id="publish">Publish to demo feed</button></div>
@@ -34,7 +34,7 @@ button,input,textarea{font:inherit}button{color:inherit;border:0;cursor:pointer}
 <div class="panel"><h3 style="margin-top:0">Quick message</h3><input id="messageText" class="field" placeholder="Write a demo message"><button id="sendMessage" class="primary">Send message</button><div id="messageList"></div></div>
 </section>
 <section id="profile" class="page">
-<div class="panel"><div class="art" style="height:120px;border-radius:14px">YOUR SPACE</div><div style="display:flex;gap:12px;align-items:center;margin-top:12px"><div class="avatar" style="width:60px;height:60px;font-size:22px">R</div><div><h2 style="margin:0">Your profile</h2><div class="muted">@yourname · VYRA member</div></div></div><p class="muted">A place for your posts, stories and community.</p><div style="display:flex;gap:20px"><div><b id="postCount">0</b><div class="muted">Posts</div></div><div><b>128</b><div class="muted">Followers</div></div><div><b>86</b><div class="muted">Following</div></div></div></div>
+<div class="panel"><div class="art" style="height:120px;border-radius:14px">YOUR SPACE</div><div style="display:flex;gap:12px;align-items:center;margin-top:12px"><div class="avatar" style="width:60px;height:60px;font-size:22px">R</div><div><h2 style="margin:0">Your profile</h2><div class="muted">@yourname · VYRA member</div></div></div><p class="muted">A place for your posts, stories and community.</p><div style="display:flex;gap:20px"><div><b id="postCount">0</b><div class="muted">Posts</div></div><div><b id="followerCount">128</b><div class="muted">Followers</div></div><div><b id="followingCount">0</b><div class="muted">Following</div></div></div></div>
 </section>
 </div>
 <div class="story-viewer" id="storyViewer" role="dialog" aria-modal="true" aria-label="Story preview"><div class="story-frame"><div><div class="story-progress"></div><div class="story-top"><div class="avatar" id="storyAvatar">N</div><div><div class="user" id="storyUser">Nora</div><div class="sub">Story · demo</div></div><button class="story-close" id="closeStory" aria-label="Close story">×</button></div></div><div class="story-copy" id="storyCopy">A LITTLE MOMENT.</div><div class="story-bottom"><input id="storyReply" aria-label="Reply to story" placeholder="Send a reply…"><button id="sendStoryReply">Send</button></div></div></div>
@@ -46,6 +46,8 @@ const demoPosts=[
 ];
 let posts=JSON.parse(localStorage.getItem("vyra-preview-posts")||"null")||demoPosts;
 let likes=JSON.parse(localStorage.getItem("vyra-preview-likes")||"[]");
+let following=JSON.parse(localStorage.getItem("vyra-preview-following")||"[]");
+const creators=[{handle:"@nora.creates",name:"Nora",bio:"Photography · 12.4k followers"},{handle:"@alex.moves",name:"Alex",bio:"Lifestyle · 8.2k followers"},{handle:"@sami.music",name:"Sami",bio:"Music · 5.7k followers"}];
 let selectedFile=null;
 let userStories=JSON.parse(localStorage.getItem("vyra-preview-stories")||"[]").filter(s=>Date.now()-s.createdAt<86400000);
 let storyReplies=JSON.parse(localStorage.getItem("vyra-preview-story-replies")||"[]");
@@ -55,10 +57,13 @@ function render(){
 $("feed").innerHTML=posts.map(p=>{const liked=likes.includes(p.id);return '<article class="card"><div class="posthead"><div class="avatar">'+escapeText(p.user[0])+'</div><div><div class="user">'+escapeText(p.user)+'</div><div class="sub">'+escapeText(p.handle)+' · '+escapeText(p.time)+'</div></div><span style="margin-left:auto">•••</span></div><div class="'+p.art+'">'+escapeText(p.artText).replace(/\n/g,"<br>")+'</div><div class="actions"><button data-like="'+p.id+'">'+(liked?"♥":"♡")+'</button><button data-comment="'+p.id+'">◯</button><button data-share="'+p.id+'">↗</button><span class="muted" style="margin-left:auto">'+(p.likes+(liked?1:0))+' likes</span></div><div class="copy"><b>'+escapeText(p.user)+'</b><p>'+escapeText(p.text)+'</p><div class="muted">Demo post · Comments preview</div></div></article>'}).join("");
 $("postCount").textContent=posts.length;
 }
+function renderCreators(){$("creatorList").innerHTML=creators.map(p=>'<div class="chat" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>'+escapeText(p.handle)+'</b><div class="muted">'+escapeText(p.bio)+'</div></div><button class="quiet" data-follow="'+escapeText(p.handle)+'">'+(following.includes(p.handle)?"Following":"Follow")+'</button></div>').join("");$("followingCount").textContent=following.length;}
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("active",b.dataset.go===id));window.scrollTo({top:0,behavior:"smooth"});}
 document.addEventListener("click",e=>{
 const nav=e.target.closest("[data-go]");if(nav)showPage(nav.dataset.go);
-const like=e.target.closest("[data-like]");if(like){const id=Number(like.dataset.like);likes=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];localStorage.setItem("vyra-preview-likes",JSON.stringify(likes));render();}
+ const follow=e.target.closest("[data-follow]");if(follow){const handle=follow.dataset.follow;following=following.includes(handle)?following.filter(x=>x!==handle):[...following,handle];localStorage.setItem("vyra-preview-following",JSON.stringify(following));renderCreators();}
+const like=e.target.closest("[data-like]");if(like){const id=Number(like.dataset.like);likes=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];localStorage.setItem("vyra-preview-likes",JSON.stringify(likes));render();
+renderCreators();}
 const comment=e.target.closest("[data-comment]");if(comment){const text=prompt("Write a demo comment");if(text)alert("Comment preview: "+text);}
 const share=e.target.closest("[data-share]");if(share)alert("Sharing is shown as a preview in this demo.");
 });
