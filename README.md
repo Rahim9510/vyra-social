@@ -2,22 +2,20 @@
 
 VYRA is a mobile-first social app concept combining photo sharing, short-form video, stories and direct messaging.
 
-## Source status
+## Mobile preview
 
-The current application source is being added to this repository in stages. The VYRA 2.12 ZIP is also available in the ChatGPT conversation as a backup. This repository should not be treated as production-ready.
+The root `index.html` is an interactive, mobile-first UI preview. It supports navigation, sample stories, a demo feed, likes, creating local demo posts, a discover screen, a sample inbox and a profile screen. Preview data is stored only in the current browser on the current device. It is not a shared social network and does not connect to the API or PostgreSQL.
 
-## Current engineering status
+The preview can be deployed with GitHub Pages using `.github/workflows/pages.yml`. In GitHub, open **Settings → Pages** and choose **GitHub Actions** as the build and deployment source if your repository plan supports Pages for a private repository. Then run the workflow from **Actions → Deploy VYRA mobile preview → Run workflow** or push a change to `main`. Once deployment succeeds, GitHub will show the live Pages URL in the workflow deployment.
 
-- Core configuration, PostgreSQL connection settings, migration SQL and database utility scripts are committed.
-- The mobile UI and API entrypoint files are still being added.
-- The local automated test suite previously reported 30 passing tests and 0 failures, using an injected/simulated database.
-- No live PostgreSQL instance has been provisioned or verified.
-- No production deployment is approved.
+## Backend and full application source
 
-## Before production
+The VYRA 2.12 source package is available separately in the ChatGPT conversation. The root preview is intentionally a small static demo and is not the complete backend-connected app. PostgreSQL API integration, media storage, account email flows, production security and end-to-end testing against a live database are still incomplete.
 
-Complete real PostgreSQL provisioning and migration testing, mobile UI-to-API end-to-end testing with separate accounts, security review, media/object storage, moderation and abuse reporting, privacy/terms, backups, monitoring and operational safeguards.
+## Tests and deployment safety
+
+The previously verified local automated suite reported 30 passing tests and 0 failures using injected/simulated database dependencies. No live PostgreSQL instance has been provisioned or verified. No production deployment is approved.
 
 ## Secrets
 
-Never commit credentials, API keys, database URLs, private keys or real user data. Configure deployment secrets outside GitHub. Use `.env.example` only as a placeholder template.
+Never commit credentials, API keys, database URLs, private keys or real user data. Configure deployment secrets outside GitHub. `.env.example` contains placeholders only.
