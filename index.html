@@ -27,7 +27,7 @@ button,input,textarea{font:inherit}button{color:inherit;border:0;cursor:pointer}
 </section>
 <section id="create" class="page">
 <div class="panel"><h2 style="margin-top:0">Create a post</h2><textarea id="postText" class="field" rows="5" placeholder="Write something worth sharing…"></textarea><label class="muted">Choose a photo or video (preview only)</label><input id="media" class="field" type="file" accept="image/*,video/*"><div id="mediaPreview" class="muted">No media selected</div><button class="primary" id="publish">Publish to demo feed</button></div>
-<div class="muted">Demo mode: posts are stored only in this browser on this device.</div>
+<div class="panel"><h2 style="margin-top:0">Create a story</h2><textarea id="storyTextInput" class="field" rows="3" maxlength="180" placeholder="Share a short moment…"></textarea><div class="muted">Up to 180 characters · visible in this browser preview for 24 hours (demo only).</div><button class="primary" id="publishStory">Share story</button></div><div class="muted">Demo mode: posts are stored only in this browser on this device.</div>
 </section>
 <section id="inbox" class="page">
 <div class="panel"><h2 style="margin-top:0">Inbox</h2><div class="muted">Sample conversations for the mobile preview</div><div class="chat"><b>Nora</b><div class="muted">That looks amazing ✨</div></div><div class="chat"><b>Alex</b><div class="muted">Are we still on for tomorrow?</div></div></div>
@@ -47,6 +47,8 @@ const demoPosts=[
 let posts=JSON.parse(localStorage.getItem("vyra-preview-posts")||"null")||demoPosts;
 let likes=JSON.parse(localStorage.getItem("vyra-preview-likes")||"[]");
 let selectedFile=null;
+let userStories=JSON.parse(localStorage.getItem("vyra-preview-stories")||"[]").filter(s=>Date.now()-s.createdAt<86400000);
+let storyReplies=JSON.parse(localStorage.getItem("vyra-preview-story-replies")||"[]");
 const $=id=>document.getElementById(id);
 function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
@@ -60,15 +62,19 @@ const like=e.target.closest("[data-like]");if(like){const id=Number(like.dataset
 const comment=e.target.closest("[data-comment]");if(comment){const text=prompt("Write a demo comment");if(text)alert("Comment preview: "+text);}
 const share=e.target.closest("[data-share]");if(share)alert("Sharing is shown as a preview in this demo.");
 });
-$("stories").innerHTML=[["Your story","＋"],["Nora","N"],["Alex","A"],["Sami","S"],["Maya","M"]].map((s,i)=>'<div class="story" data-story="'+i+'"><div class="ring"><span>'+s[1]+'</span></div>'+s[0]+'</div>').join("");
-const storySamples=[{name:"Your story",initial:"+",copy:"SHARE YOUR MOMENT"},{name:"Nora",initial:"N",copy:"A LITTLE MOMENT."},{name:"Alex",initial:"A",copy:"OUT AND ABOUT."},{name:"Sami",initial:"S",copy:"MAKING SOMETHING NEW."},{name:"Maya",initial:"M",copy:"TODAY IN COLOUR."}];
+const sampleStories=[{name:"Nora",initial:"N",copy:"A LITTLE MOMENT."},{name:"Alex",initial:"A",copy:"OUT AND ABOUT."},{name:"Sami",initial:"S",copy:"MAKING SOMETHING NEW."},{name:"Maya",initial:"M",copy:"TODAY IN COLOUR."}];
+let storySamples=[];
+function renderStories(){storySamples=[...(userStories.length?[{name:"Your story",initial:"R",copy:userStories[userStories.length-1].text,own:true}]:[{name:"Your story",initial:"+",copy:"SHARE YOUR MOMENT",own:true}]),...sampleStories];$("stories").innerHTML=storySamples.map((s,i)=>'<div class="story" data-story="'+i+'"><div class="ring"><span>'+escapeText(s.initial)+'</span></div>'+escapeText(s.name)+'</div>').join("");}
+renderStories();
+
 function openStory(index){const story=storySamples[index];if(!story)return;$("storyUser").textContent=story.name;$("storyAvatar").textContent=story.initial;$("storyCopy").textContent=story.copy;$("storyReply").value="";$("storyViewer").classList.add("open");document.body.style.overflow="hidden";$("closeStory").focus();}
 function closeStory(){$("storyViewer").classList.remove("open");document.body.style.overflow="";}
 $("stories").addEventListener("click",e=>{const s=e.target.closest("[data-story]");if(s)openStory(Number(s.dataset.story));});
 $("closeStory").onclick=closeStory;
 $("storyViewer").addEventListener("click",e=>{if(e.target.id==="storyViewer")closeStory();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeStory();});
-$("sendStoryReply").onclick=()=>{const reply=$("storyReply").value.trim();if(!reply)return;alert("Demo reply ready: "+reply);closeStory();};
+$("sendStoryReply").onclick=()=>{const reply=$("storyReply").value.trim();if(!reply)return;storyReplies.push({story:$("storyUser").textContent,reply,createdAt:Date.now()});localStorage.setItem("vyra-preview-story-replies",JSON.stringify(storyReplies));const item=document.createElement("div");item.className="bubble mine";item.textContent="Reply to "+$("storyUser").textContent+": "+reply;$("messageList").appendChild(item);$("messageText").value="";closeStory();showPage("inbox");};
+$("publishStory").onclick=()=>{const text=$("storyTextInput").value.trim();if(!text){alert("Write a short story first.");return;}userStories.push({text,createdAt:Date.now()});userStories=userStories.slice(-20);localStorage.setItem("vyra-preview-stories",JSON.stringify(userStories));$("storyTextInput").value="";renderStories();showPage("home");};
 $("publish").onclick=()=>{const text=$("postText").value.trim();if(!text&&!selectedFile){alert("Add text or choose a photo/video first.");return;}const id=Date.now();posts.unshift({id,user:"You",handle:"@yourname",time:"Just now",text:text||"A new moment shared on VYRA.",art:"art",artText:selectedFile?"MEDIA\nPREVIEW":"YOUR\nMOMENT",likes:0});localStorage.setItem("vyra-preview-posts",JSON.stringify(posts));$("postText").value="";$("media").value="";selectedFile=null;$("mediaPreview").textContent="No media selected";render();showPage("home");};
 $("media").addEventListener("change",e=>{selectedFile=e.target.files[0]||null;$("mediaPreview").textContent=selectedFile?selectedFile.name+" · preview only":"No media selected";});
 $("search").addEventListener("input",e=>{$("searchResults").textContent=e.target.value?"Demo search: creators and topics matching “"+e.target.value+"”":"Find people and ideas.";});
