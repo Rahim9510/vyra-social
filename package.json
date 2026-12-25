@@ -1,0 +1,17 @@
+{
+  "name": "vyra-local-prototype",
+  "version": "2.12.0",
+  "private": true,
+  "description": "VYRA mobile app with PostgreSQL-backed API integration",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "db:migrate": "node scripts/migrate.js",
+    "db:check": "node scripts/db-check.js",
+    "start:postgres": "node postgres-server.js",
+    "test:postgres": "node --test test/postgres-store.test.js test/postgres-config.test.js",
+    "test:api": "node --test test/postgres-api-routes.test.js test/postgres-api-wiring.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "^8.13.1" }
+}
